@@ -81,6 +81,7 @@
             .bw-stage {
                 position: absolute;
                 inset: 0;
+                z-index: 1;
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -91,6 +92,25 @@
                 width: min(100%, 460px);
                 text-align: left;
             }
+            .bw-motif {
+                position: absolute;
+                top: -30px;
+                right: -80px;
+                width: min(46vw, 320px);
+                height: min(46vw, 320px);
+                opacity: 0.28;
+                pointer-events: none;
+                z-index: 0;
+                filter: drop-shadow(0 0 22px rgba(147,197,253,0.55));
+            }
+            .bw-motif svg { width: 100%; height: 100%; display: block; }
+            .bw-art {
+                width: min(250px, 72vw);
+                height: 118px;
+                margin: 0 0 8px;
+                filter: drop-shadow(0 0 16px rgba(255,255,255,0.28));
+            }
+            .bw-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
             .bw-kicker {
                 margin: 0 0 14px;
                 font-size: 12px;
@@ -219,6 +239,98 @@
         document.head.appendChild(style);
     }
 
+    function svgWrap(body, box) {
+        return `<svg viewBox="${box || '0 0 160 160'}" fill="none" preserveAspectRatio="xMinYMid meet">${body}</svg>`;
+    }
+
+    const ART = {
+        barbell: svgWrap(`
+            <rect x="18" y="52" width="18" height="56" rx="4" fill="currentColor"/>
+            <rect x="124" y="52" width="18" height="56" rx="4" fill="currentColor"/>
+            <rect x="34" y="64" width="16" height="32" rx="3" fill="currentColor" opacity="0.55"/>
+            <rect x="110" y="64" width="16" height="32" rx="3" fill="currentColor" opacity="0.55"/>
+            <rect x="48" y="73" width="64" height="14" rx="4" fill="currentColor"/>
+            <circle cx="80" cy="80" r="6" fill="currentColor"/>
+        `),
+        plates: svgWrap(`
+            <g fill="currentColor">
+                <rect x="78" y="8" width="12" height="112" rx="3"/>
+                <rect x="18" y="18" width="132" height="18" rx="4"/>
+                <rect x="28" y="42" width="112" height="16" rx="4" opacity="0.78"/>
+                <rect x="38" y="64" width="92" height="14" rx="4" opacity="0.55"/>
+                <rect x="48" y="84" width="72" height="12" rx="4" opacity="0.38"/>
+            </g>
+            <g fill="currentColor" transform="translate(168,18) scale(0.72)">
+                <ellipse cx="78" cy="62" rx="42" ry="26"/>
+                <circle cx="36" cy="54" r="18"/>
+                <ellipse cx="46" cy="38" rx="9" ry="13" opacity="0.7"/>
+                <path d="M22 62c-10 14-6 32 6 40" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/>
+                <path d="M30 66c-12 8-8 24 2 28" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/>
+                <rect x="48" y="80" width="11" height="26" rx="3"/>
+                <rect x="66" y="82" width="11" height="24" rx="3"/>
+                <rect x="92" y="80" width="11" height="26" rx="3"/>
+            </g>
+        `, '0 0 280 140'),
+        dumbbell: svgWrap(`
+            <rect x="18" y="46" width="26" height="68" rx="6" fill="currentColor"/>
+            <rect x="116" y="46" width="26" height="68" rx="6" fill="currentColor"/>
+            <rect x="40" y="58" width="16" height="44" rx="4" fill="currentColor" opacity="0.5"/>
+            <rect x="104" y="58" width="16" height="44" rx="4" fill="currentColor" opacity="0.5"/>
+            <rect x="52" y="70" width="56" height="20" rx="6" fill="currentColor"/>
+        `),
+        calendar: svgWrap(`
+            <rect x="28" y="36" width="104" height="100" rx="16" stroke="currentColor" stroke-width="8"/>
+            <path d="M28 68h104" stroke="currentColor" stroke-width="8"/>
+            <path d="M56 24v24M104 24v24" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="58" cy="92" r="6" fill="currentColor"/>
+            <circle cx="80" cy="92" r="6" fill="currentColor"/>
+            <circle cx="102" cy="92" r="6" fill="currentColor"/>
+            <circle cx="58" cy="114" r="6" fill="currentColor" opacity="0.45"/>
+            <circle cx="80" cy="114" r="6" fill="currentColor" opacity="0.45"/>
+        `),
+        split: svgWrap(`
+            <circle cx="80" cy="28" r="14" fill="currentColor"/>
+            <path d="M80 46v34" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+            <path d="M80 58 L42 88" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+            <path d="M80 58 L118 78" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+            <path d="M68 80 L52 132" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+            <path d="M92 80 L112 132" stroke="currentColor" stroke-width="12" stroke-linecap="round" opacity="0.4"/>
+            <circle cx="52" cy="132" r="7" fill="currentColor" opacity="0.4"/>
+            <circle cx="42" cy="88" r="7" fill="currentColor"/>
+        `),
+        ghost: svgWrap(`
+            <path d="M36 78c0-30 20-52 44-52s44 22 44 52v50l-14-12-15 12-15-12-15 12-15-12-14 12V78z" fill="currentColor"/>
+            <circle cx="62" cy="74" r="7" fill="#020617"/>
+            <circle cx="98" cy="74" r="7" fill="#020617"/>
+        `),
+        flame: svgWrap(`
+            <path d="M80 18c8 22 28 30 28 56a28 28 0 1 1-56 0c0-16 10-26 16-38 2 12 8 18 12 18 0-14 0-24 0-36z" fill="currentColor"/>
+            <path d="M80 78c6 6 10 12 10 20a10 10 0 1 1-20 0c0-8 4-12 10-20z" fill="#020617" opacity="0.85"/>
+        `),
+        trophy: svgWrap(`
+            <path d="M52 28h56v36c0 20-12 34-28 38-16-4-28-18-28-38V28z" fill="currentColor"/>
+            <path d="M52 40H28c0 18 8 28 24 32M108 40h24c0 18-8 28-24 32" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M80 102v16M58 132h44" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+            <path d="M68 78l8 8 16-18" stroke="#020617" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        `),
+        crown: svgWrap(`
+            <path d="M28 112 L40 52 L68 84 L80 36 L92 84 L120 52 L132 112 Z" fill="currentColor"/>
+            <rect x="28" y="112" width="104" height="16" rx="4" fill="currentColor"/>
+            <circle cx="40" cy="48" r="6" fill="currentColor"/>
+            <circle cx="80" cy="32" r="6" fill="currentColor"/>
+            <circle cx="120" cy="48" r="6" fill="currentColor"/>
+            <circle cx="64" cy="120" r="4" fill="#020617"/>
+            <circle cx="80" cy="120" r="4" fill="#020617"/>
+            <circle cx="96" cy="120" r="4" fill="#020617"/>
+        `)
+    };
+
+    const MOTIF = svgWrap(`
+        <circle cx="110" cy="110" r="96" stroke="currentColor" stroke-width="10"/>
+        <circle cx="110" cy="110" r="68" stroke="currentColor" stroke-width="8" opacity="0.7"/>
+        <circle cx="110" cy="110" r="16" fill="currentColor"/>
+    `, '0 0 220 220');
+
     function roundRect(ctx, x, y, w, h, r) {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -246,6 +358,165 @@
         return lines.length ? lines : [''];
     }
 
+    function drawPlateRing(ctx, cx, cy, r, color, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = Math.max(6, r * 0.07);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = Math.max(4, r * 0.045);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawBarbell(ctx, x, y, w, h, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        const plate = Math.max(4, w * 0.16);
+        const inner = Math.max(3, w * 0.09);
+        ctx.fillRect(x, y, plate, h);
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(x + plate + 2, y + h * 0.16, inner, h * 0.68);
+        ctx.globalAlpha = 1;
+        ctx.fillRect(x + w - plate, y, plate, h);
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(x + w - plate - inner - 2, y + h * 0.16, inner, h * 0.68);
+        ctx.globalAlpha = 1;
+        const barH = Math.max(3, h * 0.24);
+        ctx.fillRect(x + plate * 0.7, y + (h - barH) / 2, w - plate * 1.4, barH);
+        ctx.restore();
+    }
+
+    function drawMammoth(ctx, x, y, w, h, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(w / 160, h / 120);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.ellipse(86, 64, 44, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(42, 56, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.75;
+        ctx.beginPath();
+        ctx.ellipse(52, 40, 9, 13, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(28, 64);
+        ctx.quadraticCurveTo(10, 86, 26, 106);
+        ctx.stroke();
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(34, 68);
+        ctx.quadraticCurveTo(16, 80, 24, 96);
+        ctx.stroke();
+        ctx.fillRect(58, 82, 12, 28);
+        ctx.fillRect(76, 84, 12, 26);
+        ctx.fillRect(102, 82, 12, 28);
+        ctx.restore();
+    }
+
+    function drawIcon(ctx, name, x, y, size, color) {
+        ctx.save();
+        ctx.translate(x + size / 2, y + size / 2);
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = Math.max(2.2, size * 0.09);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const s = size * 0.42;
+        if (name === 'calendar') {
+            roundRect(ctx, -s, -s * 0.7, s * 2, s * 1.7, s * 0.2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-s, -s * 0.15);
+            ctx.lineTo(s, -s * 0.15);
+            ctx.moveTo(-s * 0.45, -s * 1.05);
+            ctx.lineTo(-s * 0.45, -s * 0.45);
+            ctx.moveTo(s * 0.45, -s * 1.05);
+            ctx.lineTo(s * 0.45, -s * 0.45);
+            ctx.stroke();
+        } else if (name === 'dumbbell' || name === 'barbell') {
+            drawBarbell(ctx, -size * 0.46, -size * 0.34, size * 0.92, size * 0.68, color);
+        } else if (name === 'split') {
+            ctx.fillRect(-s * 0.95, -s * 0.2, s * 1.9, s * 0.28);
+            ctx.globalAlpha = 0.7;
+            ctx.fillRect(-s * 0.7, s * 0.25, s * 1.4, s * 0.28);
+            ctx.globalAlpha = 0.4;
+            ctx.fillRect(-s * 0.4, s * 0.7, s * 0.85, s * 0.28);
+        } else if (name === 'trophy') {
+            ctx.beginPath();
+            ctx.moveTo(-s * 0.45, -s * 0.7);
+            ctx.lineTo(s * 0.45, -s * 0.7);
+            ctx.lineTo(s * 0.35, s * 0.15);
+            ctx.quadraticCurveTo(0, s * 0.55, -s * 0.35, s * 0.15);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(0, s * 0.4);
+            ctx.lineTo(0, s * 0.75);
+            ctx.moveTo(-s * 0.4, s * 0.9);
+            ctx.lineTo(s * 0.4, s * 0.9);
+            ctx.stroke();
+        } else if (name === 'ghost') {
+            ctx.beginPath();
+            ctx.arc(0, -s * 0.15, s * 0.62, Math.PI, 0);
+            ctx.lineTo(s * 0.62, s * 0.7);
+            ctx.lineTo(s * 0.3, s * 0.4);
+            ctx.lineTo(0, s * 0.75);
+            ctx.lineTo(-s * 0.3, s * 0.4);
+            ctx.lineTo(-s * 0.62, s * 0.7);
+            ctx.closePath();
+            ctx.fill();
+        } else if (name === 'flame') {
+            ctx.beginPath();
+            ctx.moveTo(0, -s);
+            ctx.bezierCurveTo(s * 0.7, -s * 0.2, s * 0.65, s * 0.2, s * 0.4, s * 0.55);
+            ctx.quadraticCurveTo(0, s * 1.05, -s * 0.4, s * 0.55);
+            ctx.bezierCurveTo(-s * 0.7, s * 0.15, -s * 0.45, -s * 0.35, 0, -s);
+            ctx.fill();
+        } else if (name === 'crown') {
+            ctx.beginPath();
+            ctx.moveTo(-s, s * 0.35);
+            ctx.lineTo(-s * 0.62, -s * 0.55);
+            ctx.lineTo(-s * 0.2, s * 0.02);
+            ctx.lineTo(0, -s * 0.9);
+            ctx.lineTo(s * 0.2, s * 0.02);
+            ctx.lineTo(s * 0.62, -s * 0.55);
+            ctx.lineTo(s, s * 0.35);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillRect(-s, s * 0.32, s * 2, s * 0.28);
+        } else if (name === 'clock') {
+            ctx.beginPath();
+            ctx.arc(0, 0, s * 0.85, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, s * 0.15);
+            ctx.lineTo(0, -s * 0.4);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(s * 0.35, s * 0.15);
+            ctx.stroke();
+        } else {
+            drawBarbell(ctx, -size * 0.46, -size * 0.34, size * 0.92, size * 0.68, color);
+        }
+        ctx.restore();
+    }
+
     function paintCard(canvas, card) {
         const model = card || {};
         const W = 1080;
@@ -266,15 +537,20 @@
         glow.addColorStop(1, 'rgba(59,130,246,0)');
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, W, 700);
+        drawPlateRing(ctx, W - 20, 250, 230, '#93c5fd', 0.16);
+        drawPlateRing(ctx, W + 40, 640, 170, '#c4b5fd', 0.12);
+        drawPlateRing(ctx, 40, H - 20, 130, '#93c5fd', 0.1);
+        drawMammoth(ctx, W - 250, 150, 170, 128, 'rgba(219,234,254,0.9)');
 
         const left = 84;
         const width = W - left * 2;
-        let y = 96;
+        let y = 108;
         ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
+        drawBarbell(ctx, left, y - 28, 92, 22, '#bfdbfe');
         ctx.fillStyle = '#93c5fd';
         ctx.font = `800 26px ${FONT}`;
-        ctx.fillText('BA FITNESS', left, y);
+        ctx.fillText('BA FITNESS', left + 108, y);
         ctx.textAlign = 'right';
         ctx.fillStyle = '#dbeafe';
         ctx.fillText(String(model.year || '2026'), left + width, y);
@@ -282,7 +558,7 @@
         const name = model.name || 'Athlete';
         let nameSize = 72;
         ctx.font = `italic 900 ${nameSize}px ${FONT}`;
-        while (nameSize > 42 && ctx.measureText(name).width > width) {
+        while (nameSize > 42 && ctx.measureText(name).width > width - 150) {
             nameSize -= 4;
             ctx.font = `italic 900 ${nameSize}px ${FONT}`;
         }
@@ -334,16 +610,21 @@
             ctx.fillStyle = 'rgba(255,255,255,0.07)';
             roundRect(ctx, left, y, width, rowH, 16);
             ctx.fill();
+            const iconSize = Math.min(34, Math.max(22, rowH - 18));
+            const iconX = left + 16;
+            const iconY = y + (rowH - iconSize) / 2;
+            drawIcon(ctx, row.icon || 'barbell', iconX, iconY, iconSize, '#bfdbfe');
             const textY = y + rowH / 2 + 8;
+            const labelX = iconX + iconSize + 14;
             ctx.textAlign = 'left';
             ctx.fillStyle = '#93c5fd';
             ctx.font = `800 22px ${FONT}`;
-            ctx.fillText(String(row.label || '').toUpperCase(), left + 22, textY);
+            ctx.fillText(String(row.label || '').toUpperCase(), labelX, textY);
             ctx.textAlign = 'right';
             ctx.fillStyle = '#ffffff';
             ctx.font = `800 26px ${FONT}`;
             let value = String(row.value || '');
-            const maxValue = width * 0.58;
+            const maxValue = width * 0.46;
             while (value.length > 3 && ctx.measureText(value).width > maxValue) {
                 value = `${value.slice(0, -2).trim()}…`;
             }
@@ -572,6 +853,11 @@
             this._clearStage();
             const theme = THEMES[slide.theme] || THEMES.blue;
             root.style.background = theme.bg;
+            if (!root.querySelector('.bw-motif')) {
+                const motif = el('div', 'bw-motif');
+                motif.innerHTML = MOTIF;
+                root.appendChild(motif);
+            }
 
             const bars = el('div', 'bw-progress');
             this._slides.forEach((item, index) => {
@@ -597,6 +883,12 @@
             copy.dataset.bwSlide = slide.id;
             const kicker = el('p', 'bw-kicker', slide.kicker);
             kicker.style.color = theme.accent;
+            if (slide.art && ART[slide.art]) {
+                const art = el('div', 'bw-art');
+                art.style.color = theme.accent;
+                art.innerHTML = ART[slide.art];
+                copy.appendChild(art);
+            }
             copy.append(
                 kicker,
                 el('p', 'bw-stat', slide.stat),

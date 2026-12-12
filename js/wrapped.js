@@ -17,8 +17,6 @@
         { id: 'pull', label: 'Pull', muscles: ['back', 'biceps', 'forearms', 'pull', 'lats'] },
         { id: 'legs', label: 'Legs', muscles: ['quads', 'hamstrings', 'glutes', 'calves', 'hips', 'legs', 'quadriceps'] }
     ];
-    const CARDIO_MUSCLES = ['cardio', 'conditioning'];
-    const CARDIO_NAME = /\b(run|running|jog|jogging|rower|rowing|bike|biking|cycle|cycling|treadmill|elliptical|stairmaster|stair climber|cardio|sprint|swimming|swim|assault bike|ski erg|echo bike)\b/i;
     const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -145,17 +143,9 @@
 
     function rollupFor(muscle) {
         const key = normalizeMuscle(muscle);
-        if (!key) return null;
-        if (CARDIO_MUSCLES.includes(key)) return 'cardio';
+        if (!key || key === 'cardio' || key === 'conditioning') return null;
         const hit = ROLLUP.find(group => group.muscles.includes(key));
         return hit ? hit.id : null;
-    }
-
-    function isCardio(exercise, log) {
-        const muscle = normalizeMuscle(exercise && exercise.muscle_group);
-        if (CARDIO_MUSCLES.includes(muscle)) return true;
-        if (muscle) return false;
-        return CARDIO_NAME.test(log && log.exercise_name || '');
     }
 
     function shortName(name) {
@@ -358,15 +348,12 @@
                 legs: emptyGroup('legs', 'Legs'),
                 core: emptyGroup('core', 'Core')
             };
-            const cardioDates = new Set();
-            let cardioSets = 0;
             const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
             const monthCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
             normalized.forEach(log => {
                 const exercise = findExercise(library, log);
                 const timed = isTimed(exercise);
-                const cardio = isCardio(exercise, log);
                 const key = dateKey(log.created_at);
                 let logReps = 0;
                 (log.sets_data || []).forEach(set => {
@@ -381,10 +368,6 @@
                 const sets = helpers.logSetCount(log);
                 volumeRaw += load;
                 setCount += sets;
-                if (cardio && sets > 0 && key) {
-                    cardioSets += sets;
-                    cardioDates.add(key);
-                }
                 const name = (log.exercise_name || 'Exercise').trim() || 'Exercise';
                 if (!timed && logReps > 0) {
                     const bucket = byExercise.get(name) || { name, reps: 0, sets: 0 };
@@ -394,16 +377,16 @@
                 }
                 if (sets > 0 && key && !helpers.isRecoveryLog(log)) {
                     const primary = exercise && exercise.muscle_group;
-                    const primaryRoll = cardio ? 'cardio' : rollupFor(primary);
+                    const primaryRoll = rollupFor(primary);
                     const seen = new Set();
                     const credit = (roll, amount, volume) => {
-                        if (!roll || roll === 'cardio' || !groups[roll] || seen.has(roll)) return;
+                        if (!roll || !groups[roll] || seen.has(roll)) return;
                         seen.add(roll);
                         groups[roll].sets += amount;
                         groups[roll].volume += volume;
                         groups[roll].days.add(key);
                     };
-                    if (primaryRoll && primaryRoll !== 'cardio') credit(primaryRoll, sets, load);
+                    if (primaryRoll) credit(primaryRoll, sets, load);
                     else if (normalizeMuscle(primary) === 'core' || normalizeMuscle(primary) === 'abs') {
                         groups.core.sets += sets;
                         groups.core.volume += load;
@@ -518,21 +501,6 @@
                 };
             }
 
-            const cardioSessions = cardioDates.size;
-            const owes = sessions.length > 0 && (cardioSessions === 0 || (cardioSessions < 3 && cardioSessions / sessions.length < 0.1));
-            const cardio = {
-                sessions: cardioSessions,
-                sets: cardioSets,
-                owes,
-                tiny: owes && cardioSessions > 0,
-                headline: cardioSessions === 0 ? 'Owes us cardio' : (owes ? 'Cardio left on read' : 'You actually did cardio'),
-                roast: cardioSessions === 0
-                    ? 'Heart rate stayed in the group chat.'
-                    : (owes
-                        ? `${cardioSessions} session${cardioSessions === 1 ? '' : 's'}. That's a warm-up with extra steps.`
-                        : `${cardioSessions} session${cardioSessions === 1 ? '' : 's'}. The treadmill is shook.`)
-            };
-
             const dayStreak = longestStepRun(gymDates, 1);
             const weekKeys = [...new Set(gymDates.map(weekStartKey))].sort();
             const weekStreak = longestStepRun(weekKeys, 7);
@@ -606,14 +574,6 @@
                 sparse: sessions.length > 0 && sessions.length < 5,
                 spam,
                 muscle,
-                cardio: sessions.length ? cardio : {
-                    sessions: 0,
-                    sets: 0,
-                    owes: false,
-                    tiny: false,
-                    headline: 'Cardio can wait',
-                    roast: 'No workouts, so the treadmill is off the hook.'
-                },
                 dayStreak,
                 weekStreak,
                 ghost,
@@ -634,6 +594,7 @@
                         id: 'intro',
                         kind: 'stat',
                         theme: 'blue',
+                        art: 'barbell',
                         kicker: 'BA Fitness',
                         stat: report ? report.firstName : 'Athlete',
                         unit: 'Wrapped 2026',
@@ -645,6 +606,7 @@
                         id: 'empty',
                         kind: 'stat',
                         theme: 'slate',
+                        art: 'barbell',
                         kicker: '2026',
                         stat: '0',
                         unit: 'Workouts',
@@ -661,6 +623,7 @@
                 id: 'intro',
                 kind: 'stat',
                 theme: 'blue',
+                art: 'barbell',
                 kicker: 'BA Fitness',
                 stat: report.firstName,
                 unit: 'Wrapped 2026',
@@ -682,6 +645,7 @@
                 id: 'days',
                 kind: 'stat',
                 theme: 'orange',
+                art: 'calendar',
                 kicker: 'You showed up',
                 stat: formatInt(report.gymDays),
                 unit: report.gymDays === 1 ? 'Day' : 'Days',
@@ -694,6 +658,7 @@
                 id: 'volume',
                 kind: 'stat',
                 theme: 'purple',
+                art: 'plates',
                 kicker: 'Iron moved',
                 stat: report.volumeLabel,
                 unit: 'Lbs',
@@ -707,6 +672,7 @@
                     id: 'spam',
                     kind: 'stat',
                     theme: 'blue',
+                    art: 'dumbbell',
                     kicker: 'Most spammed',
                     stat: formatInt(report.spam.reps),
                     unit: report.spam.name,
@@ -722,6 +688,7 @@
                     id: 'muscles',
                     kind: 'stat',
                     theme: 'teal',
+                    art: 'split',
                     kicker: 'The split',
                     stat: report.muscle.most.label,
                     unit: 'Most trained',
@@ -739,26 +706,13 @@
                 });
             }
 
-            if (report.sessions) {
-                slides.push({
-                    id: 'cardio',
-                    kind: 'stat',
-                    theme: report.cardio.owes ? 'red' : 'teal',
-                    kicker: 'Cardio',
-                    stat: formatInt(report.cardio.sessions),
-                    unit: report.cardio.sessions === 1 ? 'Session' : 'Sessions',
-                    detail: report.cardio.headline,
-                    roast: report.cardio.roast,
-                    hint: 'Tap the sides'
-                });
-            }
-
             const ghostLeads = report.ghost.days >= 14 && report.ghost.days > report.dayStreak;
             if (ghostLeads) {
                 slides.push({
                     id: 'streak',
                     kind: 'stat',
                     theme: 'orange',
+                    art: 'ghost',
                     kicker: 'Where’d you go',
                     stat: formatInt(report.ghost.days),
                     unit: 'Day ghost',
@@ -774,6 +728,7 @@
                     id: 'streak',
                     kind: 'stat',
                     theme: 'orange',
+                    art: 'flame',
                     kicker: 'The run',
                     stat: formatInt(report.dayStreak),
                     unit: report.dayStreak === 1 ? 'Day streak' : 'Day streak',
@@ -791,6 +746,7 @@
                     id: 'prs',
                     kind: 'stat',
                     theme: 'gold',
+                    art: 'trophy',
                     kicker: 'Personal records',
                     stat: formatInt(report.prs.count),
                     unit: report.prs.count === 1 ? 'PR' : 'PRs',
@@ -966,50 +922,53 @@
     function buildCard(report) {
         const rows = [];
         if (!report || !report.sessions) {
-            rows.push({ label: 'Workouts', value: '0' });
+            rows.push({ label: 'Workouts', value: '0', icon: 'barbell' });
         } else {
-            rows.push({ label: 'Days', value: formatInt(report.gymDays) });
+            rows.push({ label: 'Days', value: formatInt(report.gymDays), icon: 'calendar' });
             if (report.spam) {
                 const short = /curl/i.test(report.spam.name) ? 'curls' : shortName(report.spam.name);
-                rows.push({ label: 'Most reps', value: clip(`${formatInt(report.spam.reps)} ${short}`, 28) });
+                rows.push({ label: 'Most reps', value: clip(`${formatInt(report.spam.reps)} ${short}`, 28), icon: 'dumbbell' });
             }
             if (report.muscle && report.muscle.line) {
-                rows.push({ label: 'Split', value: clip(report.muscle.line.replace(/\.$/, ''), 36) });
+                rows.push({ label: 'Split', value: clip(report.muscle.line.replace(/\.$/, ''), 36), icon: 'split' });
             }
-            if (report.cardio) rows.push({ label: 'Cardio', value: report.cardio.headline });
             if (report.prs) {
                 const jump = report.prs.biggestJump;
                 rows.push({
                     label: 'PRs',
-                    value: jump ? `${formatInt(report.prs.count)} · ${formatSigned(jump.delta)} lb` : formatInt(report.prs.count)
+                    value: jump ? `${formatInt(report.prs.count)} · ${formatSigned(jump.delta)} lb` : formatInt(report.prs.count),
+                    icon: 'trophy'
                 });
             }
             if (report.ghost && report.ghost.days >= 7) {
-                rows.push({ label: 'Ghosted', value: `${formatInt(report.ghost.days)} days` });
+                rows.push({ label: 'Ghosted', value: `${formatInt(report.ghost.days)} days`, icon: 'ghost' });
             } else if (report.dayStreak >= 2) {
-                rows.push({ label: 'Streak', value: `${formatInt(report.dayStreak)} days` });
+                rows.push({ label: 'Streak', value: `${formatInt(report.dayStreak)} days`, icon: 'flame' });
             }
             if (report.arena && report.arena.active) {
                 if (report.arena.crownsStolen > 0) {
-                    rows.push({ label: 'Arena', value: `${formatInt(report.arena.crownsStolen)} crown${report.arena.crownsStolen === 1 ? '' : 's'} stolen` });
+                    rows.push({ label: 'Arena', value: `${formatInt(report.arena.crownsStolen)} crown${report.arena.crownsStolen === 1 ? '' : 's'} stolen`, icon: 'crown' });
                 } else if (report.arena.climbs > 0) {
-                    rows.push({ label: 'Arena', value: `${formatInt(report.arena.climbs)} rank climb${report.arena.climbs === 1 ? '' : 's'}` });
+                    rows.push({ label: 'Arena', value: `${formatInt(report.arena.climbs)} rank climb${report.arena.climbs === 1 ? '' : 's'}`, icon: 'crown' });
                 } else {
                     const hype = report.arena.hypeLikes + report.arena.hypeComments;
-                    rows.push({ label: 'Arena', value: `${formatInt(hype)} from the crew` });
+                    rows.push({ label: 'Arena', value: `${formatInt(hype)} from the crew`, icon: 'crown' });
                 }
             }
             if (report.durationKnown && report.durationLabel && rows.length < 8) {
-                rows.push({ label: 'Time', value: report.durationLabel });
+                rows.push({ label: 'Time', value: report.durationLabel, icon: 'clock' });
             }
         }
         let closer = 'That was the year. Run it back.';
         if (!report || !report.sessions) closer = '2027 is a blank bar. Load it.';
         else if (report.sparse) closer = 'Short season. Still counts. The rack remembers.';
-        else if (report.cardio && report.cardio.owes && report.muscle && report.muscle.legsAreNeglected) {
-            closer = 'Next year: legs, then a little cardio. The group chat will notice.';
-        } else if (report.cardio && report.cardio.owes) closer = 'One resolution, already written: touch some cardio.';
-        else if (report.muscle && report.muscle.legsAreNeglected) closer = 'The squat rack is still taking new clients.';
+        else if (report.muscle && report.muscle.legsAreNeglected && report.prs && report.prs.count) {
+            closer = 'Next year: legs. The PRs can wait their turn.';
+        } else if (report.muscle && report.muscle.legsAreNeglected) {
+            closer = 'Next year: legs. The squat rack is still taking new clients.';
+        } else if (report.prs && report.prs.count) {
+            closer = 'The PRs are on the board. Go break them again.';
+        }
         return {
             year: YEAR,
             name: report ? report.athleteName : 'Athlete',
@@ -1047,6 +1006,7 @@
             id: 'arena',
             kind: 'stat',
             theme: 'pink',
+            art: 'crown',
             kicker: 'The Arena',
             stat,
             unit,

@@ -252,9 +252,6 @@ test('full 2026 data matches session grouping, tonnage, and the roast cards', ()
     assert.equal(report.muscle.legsAreNeglected, true);
     assert.equal(report.muscle.avoidedLegDays, 4);
     assert.match(report.muscle.line, /Avoided 4 leg days/);
-    assert.equal(report.cardio.sessions, 0);
-    assert.equal(report.cardio.owes, true);
-    assert.equal(report.cardio.headline, 'Owes us cardio');
     assert.equal(report.dayStreak, 2);
     assert.equal(report.weekStreak, 3);
     assert.equal(report.ghost.days, 39);
@@ -272,11 +269,14 @@ test('full 2026 data matches session grouping, tonnage, and the roast cards', ()
     assert.equal(report.arena.hypeComments, 2);
     assert.equal(report.firstName, 'Bryan');
     assert.match(report.volumeTale.primary, /Ford F-150/);
-    assert.match(report.card.closer, /legs|cardio/i);
-    assert.ok(report.card.rows.some(row => row.value === 'Owes us cardio'));
+    assert.match(report.card.closer, /legs/i);
+    assert.doesNotMatch(report.card.closer, /cardio/i);
+    assert.equal(report.card.rows.some(row => /cardio/i.test(`${row.label} ${row.value}`)), false);
+    assert.ok(report.card.rows.every(row => row.icon));
+    assert.equal(String(report.slides.find(slide => slide.id === 'volume').art), 'plates');
 
     const ids = [...report.slides].map(slide => String(slide.id));
-    assert.deepEqual(ids, ['intro', 'days', 'volume', 'spam', 'muscles', 'cardio', 'streak', 'prs', 'arena', 'receipt']);
+    assert.deepEqual(ids, ['intro', 'days', 'volume', 'spam', 'muscles', 'streak', 'prs', 'arena', 'receipt']);
     const ghost = report.slides.find(slide => slide.id === 'streak');
     assert.equal(ghost.stat, '39');
     assert.match(ghost.unit, /ghost/i);
@@ -284,7 +284,7 @@ test('full 2026 data matches session grouping, tonnage, and the roast cards', ()
     assert.equal(report.slides.at(-1).card.volumeLabel, report.volumeLabel);
 });
 
-test('sparse logs, zero cardio, and zero arena skip the rivalry card', () => {
+test('sparse logs and zero arena skip the rivalry card', () => {
     const ctx = loadWrapped();
     const report = ctx.FitnessWrapped.compute({
         now: new Date(2026, 5, 1),
@@ -316,15 +316,15 @@ test('sparse logs, zero cardio, and zero arena skip the rivalry card', () => {
     assert.equal(report.sparse, true);
     assert.equal(report.sessions, 2);
     assert.equal(report.durationKnown, false);
-    assert.equal(report.cardio.owes, true);
-    assert.equal(report.cardio.headline, 'Owes us cardio');
     assert.equal(report.arena.active, false);
     assert.equal(report.prs.count, 0);
     const ids = report.slides.map(slide => slide.id);
     assert.equal(ids.includes('arena'), false);
+    assert.equal(ids.includes('cardio'), false);
     assert.equal(ids.includes('prs'), true);
     assert.match(report.slides.find(slide => slide.id === 'days').detail, /Timer was off/);
     assert.match(report.card.closer, /Short season/);
+    assert.doesNotMatch(report.card.closer, /cardio/i);
     assert.ok(report.muscle.avoidedLegDays <= report.trainingDays);
     assert.ok(report.muscle.avoidedLegDays < 10);
 });
@@ -351,10 +351,10 @@ test('legs-only training roasts the missing push work', () => {
     assert.equal(report.muscle.legsAreNeglected, false);
     assert.equal(report.muscle.most.id, 'legs');
     assert.match(report.muscle.line, /Push took the year off/);
-    assert.equal(report.cardio.headline, 'Owes us cardio');
+    assert.doesNotMatch(report.card.closer, /cardio/i);
 });
 
-test('a real cardio block is a nod, not a roast', () => {
+test('bike logs do not grow a cardio slide or receipt row', () => {
     const ctx = loadWrapped();
     const logs = [0, 1, 2, 3].map(day => ({
         created_at: at(2026, 4, 4 + day),
@@ -382,14 +382,15 @@ test('a real cardio block is a nod, not a roast', () => {
         likes: null,
         comments: null
     });
-    assert.equal(report.cardio.owes, false);
-    assert.equal(report.cardio.headline, 'You actually did cardio');
     assert.equal(report.prs, null);
     assert.equal(report.arena, null);
-    const ids = report.slides.map(slide => slide.id);
+    const ids = [...report.slides].map(slide => String(slide.id));
+    assert.equal(ids.includes('cardio'), false);
     assert.equal(ids.includes('prs'), false);
     assert.equal(ids.includes('arena'), false);
-    assert.equal(ids.includes('cardio'), true);
+    assert.equal(report.card.rows.some(row => /cardio/i.test(`${row.label} ${row.value}`)), false);
+    assert.doesNotMatch(report.card.closer, /cardio/i);
+    assert.equal(report.muscle.most.id, 'push');
 });
 
 test('bodyweight-only training moves zero pounds', () => {
