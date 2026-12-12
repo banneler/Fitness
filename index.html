@@ -19,6 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/lucide@1.76.0/dist/umd/lucide.min.js"></script>
     <script src="js/config.js"></script>
+    <script src="js/wrapped.js"></script>
     
     <style>
         [v-cloak] { display: none !important; }
@@ -210,7 +211,7 @@
                 return;
             }
             if (session) {
-                window.location.href = 'today.html';
+                window.location.href = window.FitnessWrapped ? FitnessWrapped.withPreview('today.html') : 'today.html';
             } else {
                 this.loading = false;
                 this.$nextTick(() => lucide.createIcons());
@@ -255,7 +256,7 @@
                         }
                         const { error } = await _client.auth.updateUser({ password });
                         if (error) this.errorMsg = this.friendly(error);
-                        else window.location.href = 'today.html';
+                        else window.location.href = window.FitnessWrapped ? FitnessWrapped.withPreview('today.html') : 'today.html';
                         return;
                     }
 
@@ -273,7 +274,7 @@
 
                     const { error } = await _client.auth.signInWithPassword({ email, password });
                     if (error) this.errorMsg = this.friendly(error);
-                    else window.location.href = 'today.html';
+                    else window.location.href = window.FitnessWrapped ? FitnessWrapped.withPreview('today.html') : 'today.html';
                 } finally {
                     this.processing = false;
                 }
