@@ -275,7 +275,8 @@
                     primary: 'The plates never left the tree.',
                     secondary: 'Bodyweight season. The bar is taking this personally.',
                     count: 0,
-                    unit: null
+                    unit: null,
+                    silhouette: null
                 };
             }
             if (n < 350) {
@@ -283,15 +284,16 @@
                     primary: 'Not even one llama.',
                     secondary: 'The warm-up plates have had louder years.',
                     count: 0,
-                    unit: 'llamas'
+                    unit: 'llamas',
+                    silhouette: 'llama'
                 };
             }
             const options = [
-                { lbs: 20000, one: 'woolly mammoth', many: 'woolly mammoths' },
-                { lbs: 12000, one: 'African elephant', many: 'African elephants' },
-                { lbs: F150_LBS, one: 'Ford F-150', many: 'Ford F-150s' },
-                { lbs: 1600, one: 'moose', many: 'moose' },
-                { lbs: 350, one: 'llama', many: 'llamas' }
+                { lbs: 20000, one: 'woolly mammoth', many: 'woolly mammoths', silhouette: 'mammoth' },
+                { lbs: 12000, one: 'African elephant', many: 'African elephants', silhouette: 'elephant' },
+                { lbs: F150_LBS, one: 'Ford F-150', many: 'Ford F-150s', silhouette: 'truck' },
+                { lbs: 1600, one: 'moose', many: 'moose', silhouette: 'moose' },
+                { lbs: 350, one: 'llama', many: 'llamas', silhouette: 'llama' }
             ];
             const top = options.find(option => n / option.lbs >= 1) || options[options.length - 1];
             const count = n / top.lbs;
@@ -310,7 +312,8 @@
                 primary: `That's ${rounded} ${noun}.`,
                 secondary,
                 count: rounded,
-                unit: top.many
+                unit: top.many,
+                silhouette: top.silhouette
             };
         },
 
@@ -594,7 +597,7 @@
                         id: 'intro',
                         kind: 'stat',
                         theme: 'blue',
-                        art: 'barbell',
+                        art: 'dumbbell',
                         kicker: 'BA Fitness',
                         stat: report ? report.firstName : 'Athlete',
                         unit: 'Wrapped 2026',
@@ -606,7 +609,7 @@
                         id: 'empty',
                         kind: 'stat',
                         theme: 'slate',
-                        art: 'barbell',
+                        art: 'dumbbell',
                         kicker: '2026',
                         stat: '0',
                         unit: 'Workouts',
@@ -623,7 +626,7 @@
                 id: 'intro',
                 kind: 'stat',
                 theme: 'blue',
-                art: 'barbell',
+                art: 'dumbbell',
                 kicker: 'BA Fitness',
                 stat: report.firstName,
                 unit: 'Wrapped 2026',
@@ -658,7 +661,7 @@
                 id: 'volume',
                 kind: 'stat',
                 theme: 'purple',
-                art: 'plates',
+                art: report.volumeTale.silhouette || 'dumbbell',
                 kicker: 'Iron moved',
                 stat: report.volumeLabel,
                 unit: 'Lbs',
@@ -688,7 +691,7 @@
                     id: 'muscles',
                     kind: 'stat',
                     theme: 'teal',
-                    art: 'split',
+                    art: 'chart',
                     kicker: 'The split',
                     stat: report.muscle.most.label,
                     unit: 'Most trained',
@@ -922,7 +925,7 @@
     function buildCard(report) {
         const rows = [];
         if (!report || !report.sessions) {
-            rows.push({ label: 'Workouts', value: '0', icon: 'barbell' });
+            rows.push({ label: 'Workouts', value: '0', icon: 'dumbbell' });
         } else {
             rows.push({ label: 'Days', value: formatInt(report.gymDays), icon: 'calendar' });
             if (report.spam) {
@@ -930,7 +933,7 @@
                 rows.push({ label: 'Most reps', value: clip(`${formatInt(report.spam.reps)} ${short}`, 28), icon: 'dumbbell' });
             }
             if (report.muscle && report.muscle.line) {
-                rows.push({ label: 'Split', value: clip(report.muscle.line.replace(/\.$/, ''), 36), icon: 'split' });
+                rows.push({ label: 'Split', value: clip(report.muscle.line.replace(/\.$/, ''), 36), icon: 'chart' });
             }
             if (report.prs) {
                 const jump = report.prs.biggestJump;
@@ -973,6 +976,7 @@
             year: YEAR,
             name: report ? report.athleteName : 'Athlete',
             volumeLabel: report ? report.volumeLabel : '0',
+            silhouette: report && report.volumeTale ? report.volumeTale.silhouette : null,
             volumeTale: report ? report.volumeTale.primary : '',
             volumeAside: report ? report.volumeTale.secondary : '',
             rows: rows.slice(0, 8),

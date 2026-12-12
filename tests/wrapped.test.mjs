@@ -273,7 +273,9 @@ test('full 2026 data matches session grouping, tonnage, and the roast cards', ()
     assert.doesNotMatch(report.card.closer, /cardio/i);
     assert.equal(report.card.rows.some(row => /cardio/i.test(`${row.label} ${row.value}`)), false);
     assert.ok(report.card.rows.every(row => row.icon));
-    assert.equal(String(report.slides.find(slide => slide.id === 'volume').art), 'plates');
+    assert.equal(report.volumeTale.silhouette, 'truck');
+    assert.equal(String(report.slides.find(slide => slide.id === 'volume').art), 'truck');
+    assert.equal(String(report.slides.find(slide => slide.id === 'muscles').art), 'chart');
 
     const ids = [...report.slides].map(slide => String(slide.id));
     assert.deepEqual(ids, ['intro', 'days', 'volume', 'spam', 'muscles', 'streak', 'prs', 'arena', 'receipt']);
@@ -474,6 +476,7 @@ test('the New Year gate and preview param', () => {
 test('90,000 pounds is mammoths and F-150s', () => {
     const ctx = loadWrapped();
     const tale = ctx.FitnessWrapped.volumeTale(90000);
+    assert.equal(tale.silhouette, 'mammoth');
     assert.match(tale.primary, /4\.5 woolly mammoths/);
     assert.match(tale.secondary, /18 Ford F-150s/);
     const zero = ctx.FitnessWrapped.volumeTale(0);
