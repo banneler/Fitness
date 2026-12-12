@@ -29,6 +29,8 @@
     <script src="js/social.js"></script>
     <script src="js/arena-history.js"></script>
     <script src="js/arena-prs.js"></script>
+    <script src="js/wrapped.js"></script>
+    <script src="js/wrapped-view.js"></script>
     <style>
         [v-cloak] { display: none !important; }
         body { background-color: #020617; color: white; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain; }
@@ -338,6 +340,15 @@
     </header>
 
     <main class="space-y-6">
+
+        <button v-if="showWrappedEntry" type="button" @click="openWrapped" class="wrapped-entry w-full text-left glass p-5 rounded-[2rem] border border-blue-500/30 relative overflow-hidden active:scale-[0.99] transition-all shadow-lg">
+            <div class="absolute inset-0 bg-gradient-to-br from-blue-600/20 via-transparent to-purple-600/10 pointer-events-none"></div>
+            <div class="relative">
+                <div class="text-[10px] font-black uppercase tracking-[0.35em] text-blue-400">BA Fitness</div>
+                <div class="text-[28px] leading-none font-black italic uppercase text-white mt-2">Wrapped 2026</div>
+                <p class="text-[11px] font-bold text-slate-300 mt-3 uppercase tracking-wider">Your year in iron. Tap in.</p>
+            </div>
+        </button>
         
         <div v-if="resumeSessionName && prefs.today.resumeSession && prefs.pages.gym" class="fixed bottom-24 left-6 right-6 z-[90]">
             <a href="workout.html" class="flex items-center justify-between backdrop-blur-md p-4 rounded-2xl shadow-lg border border-white/10 active:scale-95 transition-all" :class="resumeIsRecovery ? 'bg-teal-600/90 shadow-teal-900/20' : 'bg-blue-600/90 shadow-blue-900/20'">
@@ -629,12 +640,18 @@
             },
             showAnimalCard() {
                 return this.prefs.pages.gym && this.totalVolume > 0 && this.animalRowHtml;
+            },
+            showWrappedEntry() {
+                return typeof FitnessWrapped !== 'undefined' && FitnessWrapped.shouldShowEntry(new Date(), window.location);
             }
         },
         async mounted() {
             if (window.FitnessPwa) FitnessPwa.disableStaleWorker();
             const { data: { session } } = await _client.auth.getSession();
-            if (!session) { window.location.href = 'index.html'; return; }
+            if (!session) {
+                window.location.href = window.FitnessWrapped ? FitnessWrapped.withPreview('index.html') : 'index.html';
+                return;
+            }
             this.session = session;
             this.prefs = await FitnessUserPrefs.hydrate(_client, session.user.id);
             FitnessBottomNav.mount('app-bottom-nav', 'today');
@@ -695,6 +712,14 @@
             showToast(title, message) {
                 this.toast = { visible: true, title, message };
                 setTimeout(() => this.toast.visible = false, 3000);
+            },
+            openWrapped() {
+                if (!this.showWrappedEntry || !this.session) return;
+                FitnessWrappedView.open({
+                    client: _client,
+                    userId: this.session.user.id,
+                    athleteName: this.profile.full_name || 'Athlete'
+                });
             },
             formatNumber(num) {
                 return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
