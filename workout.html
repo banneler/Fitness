@@ -26,6 +26,7 @@
     <script src="js/animal-volume.js"></script>
     <script src="js/social.js"></script>
     <script src="js/arena-prs.js"></script>
+    <script src="js/push.js"></script>
 
     <style>
         [v-cloak] { display: none !important; }
@@ -445,6 +446,7 @@
             const { data: { session }, error } = await _client.auth.getSession();
             if (error || !session) { window.location.href = 'index.html'; return; }
             this.session = session;
+            if (window.FitnessPush) FitnessPush.ensureWorker();
             const { data: profile } = await _client.from('profiles').select('full_name').eq('id', session.user.id).single();
             this.profileName = profile?.full_name || '';
             const { data: streakLogs } = await _client.from('workout_logs').select('created_at').eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(120);

@@ -70,17 +70,37 @@ window.FitnessAuth = {
 };
 
 /**
- * The installed iOS home-screen app broke when a service worker cached the
- * shell (stale or blank launch). sw.js is intentionally not registered.
- * Entry pages drop any worker left from an older visit.
+ * The installed iOS home-screen app broke when sw.js cached the shell.
+ * sw.js is no longer registered. push-sw.js is push-only and does not cache.
+ * Entry pages still drop a leftover sw.js registration and its caches.
  */
 window.FitnessPwa = {
+    isStaleWorker(reg) {
+        const script = reg?.active?.scriptURL || reg?.waiting?.scriptURL || reg?.installing?.scriptURL || '';
+        return /\/sw\.js(?:\?|$)/.test(script);
+    },
+
     async disableStaleWorker() {
         if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
         try {
             const regs = await navigator.serviceWorker.getRegistrations();
-            await Promise.all(regs.map(reg => reg.unregister()));
+            await Promise.all(regs.filter(reg => this.isStaleWorker(reg)).map(reg => reg.unregister()));
+            if (typeof caches !== 'undefined' && caches.keys) {
+                const keys = await caches.keys();
+                await Promise.all(keys.filter(key => String(key).startsWith('ba-fitness')).map(key => caches.delete(key)));
+            }
         } catch (e) { /* ignore */ }
+    },
+
+    async registerPushWorker() {
+        if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
+        await this.disableStaleWorker();
+        try {
+            return await navigator.serviceWorker.register('/push-sw.js', { scope: '/' });
+        } catch (e) {
+            console.warn('Push worker registration failed', e);
+            return null;
+        }
     }
 };
 
@@ -219,12 +239,26 @@ window.FitnessWorkoutSync = {
                     item.logsSaved = true;
                     this.stashPending(item.logs);
                 }
+                let recordedPrs = [];
                 if (!item.isRecovery && !item.prsRecorded && typeof FitnessArenaPrs !== 'undefined') {
                     try {
-                        await FitnessArenaPrs.recordSessionPrs(client, item.userId, item.logs);
+                        recordedPrs = await FitnessArenaPrs.recordSessionPrs(client, item.userId, item.logs);
                         item.prsRecorded = true;
                     } catch (e) {
                         console.error('PR recording failed', e);
+                    }
+                }
+                if (!item.pushNotified && typeof FitnessPush !== 'undefined') {
+                    try {
+                        await FitnessPush.onWorkoutSaved(client, {
+                            userId: item.userId,
+                            logs: item.logs,
+                            prs: recordedPrs,
+                            isRecovery: !!item.isRecovery
+                        });
+                        item.pushNotified = true;
+                    } catch (e) {
+                        console.error('Push notify failed', e);
                     }
                 }
                 if (item.stackTaken && !item.stackApplied) {

@@ -29,6 +29,8 @@
     <script src="js/social.js"></script>
     <script src="js/arena-history.js"></script>
     <script src="js/arena-prs.js"></script>
+    <script src="js/push.js"></script>
+    <script type="module" src="js/push-alerts.mjs"></script>
     <script src="js/wrapped.js"></script>
     <script src="js/wrapped-view.js"></script>
     <style>
@@ -196,13 +198,60 @@
         </div>
     </transition>
 
+    <div v-if="showNotificationPreview" id="push-sample-notification" class="fixed top-16 inset-x-4 z-[400]">
+        <div class="bg-slate-800/95 backdrop-blur-xl border border-white/10 rounded-2xl p-4 shadow-2xl flex gap-3 items-start">
+            <img src="icon-192.png" alt="" class="w-10 h-10 rounded-xl flex-shrink-0">
+            <div class="min-w-0">
+                <div class="text-[11px] font-black uppercase tracking-widest text-slate-400">{{ samplePush.title }}</div>
+                <div class="text-sm font-bold text-white mt-1 leading-snug">{{ samplePush.body }}</div>
+                <div class="text-[10px] font-bold text-blue-400 mt-2 truncate">{{ samplePush.url }}</div>
+            </div>
+        </div>
+    </div>
+
     <transition name="modal">
         <div v-if="showSettingsModal" class="fixed inset-0 z-[300] flex items-end justify-center sm:items-center p-4">
             <div class="absolute inset-0 bg-slate-950/90 backdrop-blur-sm" @click="showSettingsModal = false"></div>
             <div class="glass w-full max-w-sm rounded-3xl p-8 relative border border-white/10 shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar">
                 <h2 class="text-xl font-black italic uppercase text-white mb-2">Settings</h2>
                 <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-6">Profile & app layout</p>
-                
+
+                <div id="alerts-settings" class="border border-white/10 rounded-2xl p-4 mb-6 bg-slate-950/40">
+                    <h3 class="text-[10px] font-black uppercase tracking-widest text-blue-400 mb-2">Alerts</h3>
+                    <p id="push-ios-hint" class="text-[10px] text-slate-400 font-bold leading-relaxed mb-3">On iPhone, add BA Fitness to your Home Screen first. Alerts only arrive from that icon.</p>
+                    <p v-if="pushHint" class="text-[10px] text-amber-300 font-bold leading-relaxed mb-3">{{ pushHint }}</p>
+                    <div class="space-y-2">
+                        <label class="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-white/5 cursor-pointer">
+                            <span class="text-xs font-bold text-white uppercase">Personal records</span>
+                            <input type="checkbox" v-model="pushPrefs.pr_self" class="w-4 h-4 rounded accent-blue-500">
+                        </label>
+                        <label class="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-white/5 cursor-pointer">
+                            <span class="text-xs font-bold text-white uppercase">Tell friends about my PRs</span>
+                            <input type="checkbox" v-model="pushPrefs.pr_friends" class="w-4 h-4 rounded accent-blue-500">
+                        </label>
+                        <label class="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-white/5 cursor-pointer">
+                            <span class="text-xs font-bold text-white uppercase">Missed-workout nudge</span>
+                            <input type="checkbox" v-model="pushPrefs.nudge" class="w-4 h-4 rounded accent-orange-500">
+                        </label>
+                        <label class="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-white/5 cursor-pointer">
+                            <span class="text-xs font-bold text-white uppercase">Friend logged a workout</span>
+                            <input type="checkbox" v-model="pushPrefs.friend_workout" class="w-4 h-4 rounded accent-purple-500">
+                        </label>
+                        <label class="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-white/5 cursor-pointer">
+                            <span class="text-xs font-bold text-white uppercase">New Year's Wrapped</span>
+                            <input type="checkbox" v-model="pushPrefs.wrapped" class="w-4 h-4 rounded accent-blue-400">
+                        </label>
+                    </div>
+                    <label class="block bg-slate-900/50 p-3 rounded-xl border border-white/5 mt-2">
+                        <span class="text-[8px] text-slate-500 font-black uppercase block mb-1">Timezone</span>
+                        <input type="text" v-model="pushPrefs.timezone" class="bg-transparent border-none text-sm font-bold w-full text-white p-0 focus:ring-0" placeholder="America/Chicago">
+                    </label>
+                    <div class="grid grid-cols-2 gap-2 mt-3">
+                        <button type="button" @click="enablePush" :disabled="pushBusy" class="py-3 rounded-xl bg-blue-600 text-white font-black text-[10px] uppercase disabled:opacity-60">{{ pushOn ? 'Alerts on' : 'Turn on' }}</button>
+                        <button type="button" @click="disablePush" :disabled="pushBusy" class="py-3 rounded-xl bg-slate-900 text-slate-300 font-bold text-[10px] uppercase disabled:opacity-60">Turn off</button>
+                    </div>
+                </div>
+
                 <div class="space-y-4 mb-6">
                     <div class="flex flex-col items-center gap-3">
                         <div class="w-20 h-20 rounded-full bg-slate-800 border border-white/10 overflow-hidden flex items-center justify-center">
@@ -562,9 +611,23 @@
                 session: null,
                 reportSaved: false,
                 logoutModal: false,
-                showSettingsModal: false,
+                showSettingsModal: new URLSearchParams(window.location.search).get('preview_alerts') === '1',
                 prefs: FitnessUserPrefs.load(),
                 profile: { full_name: '', initials: '', avatar_url: null },
+                pushPrefs: window.FitnessPush ? FitnessPush.defaultPrefs() : {
+                    pr_self: true,
+                    pr_friends: false,
+                    nudge: true,
+                    friend_workout: true,
+                    wrapped: true,
+                    timezone: 'America/Chicago'
+                },
+                pushOn: false,
+                pushBusy: false,
+                pushHint: '',
+                previewAlerts: new URLSearchParams(window.location.search).get('preview_alerts') || '',
+                showNotificationPreview: new URLSearchParams(window.location.search).get('preview_alerts') === 'notification',
+                samplePush: { title: 'BA Fitness', body: 'New PR: Bench 225 x 5', url: '/prs.html' },
                 metrics: {
                     id: null,
                     weight: null,
@@ -647,12 +710,29 @@
         },
         async mounted() {
             if (window.FitnessPwa) FitnessPwa.disableStaleWorker();
+            const preview = this.previewAlerts;
             const { data: { session } } = await _client.auth.getSession();
             if (!session) {
+                if (preview) {
+                    this.profile = { full_name: 'Alex', initials: 'AL', avatar_url: null };
+                    this.pushPrefs = window.FitnessPush ? FitnessPush.readLocalPrefs() : this.pushPrefs;
+                    if (window.FitnessPushAlerts) {
+                        this.samplePush = FitnessPushAlerts.prNotification({ exercise_name: 'Bench', weight: 225, reps: 5 });
+                    }
+                    FitnessBottomNav.mount('app-bottom-nav', 'today');
+                    this.$nextTick(() => lucide.createIcons());
+                    return;
+                }
                 window.location.href = window.FitnessWrapped ? FitnessWrapped.withPreview('index.html') : 'index.html';
                 return;
             }
             this.session = session;
+            if (window.FitnessPush) {
+                FitnessPush.ensureWorker();
+                this.pushPrefs = await FitnessPush.loadPrefs(_client, session.user.id);
+                this.pushOn = await FitnessPush.thisPhoneSubscribed();
+                if (FitnessPush.iosNeedsInstall()) this.pushHint = 'Add BA Fitness to your Home Screen first, then turn alerts on from that icon.';
+            }
             this.prefs = await FitnessUserPrefs.hydrate(_client, session.user.id);
             FitnessBottomNav.mount('app-bottom-nav', 'today');
 
@@ -706,6 +786,9 @@
             },
 
             async confirmLogout() {
+                if (window.FitnessPush && this.session) {
+                    try { await FitnessPush.disableOnThisPhone(_client, this.session.user.id); } catch (e) { /* still sign out */ }
+                }
                 await _client.auth.signOut();
                 window.location.href = 'index.html';
             },
@@ -847,8 +930,20 @@
                 this.avatarUploading = false;
             },
             async saveSettings() {
+                if (this.previewAlerts) {
+                    if (window.FitnessPush) FitnessPush.writeLocalPrefs(this.pushPrefs);
+                    this.showSettingsModal = false;
+                    return;
+                }
                 FitnessUserPrefs.save(this.prefs);
                 FitnessBottomNav.mount('app-bottom-nav', 'today');
+
+                let pushNote = '';
+                if (window.FitnessPush && this.session) {
+                    const pushResult = await FitnessPush.savePrefs(_client, this.session.user.id, this.pushPrefs);
+                    if (pushResult.missing) pushNote = ' Alerts sync after the database update.';
+                    else if (pushResult.error) pushNote = ' Alert preferences stayed on this phone.';
+                }
 
                 const { error } = await _client.from('profiles').update({
                     full_name: this.profile.full_name,
@@ -858,12 +953,50 @@
                 }).eq('id', this.session.user.id);
 
                 if (!error) {
-                    this.showToast('Settings Saved', 'Profile and layout updated.');
+                    this.showToast('Settings Saved', `Profile and layout updated.${pushNote}`);
                     this.showSettingsModal = false;
                 } else {
-                    this.showToast('Error', 'Layout saved on device; cloud sync failed.');
+                    this.showToast('Error', `Layout saved on device; cloud sync failed.${pushNote}`);
                     this.showSettingsModal = false;
                 }
+            },
+            async enablePush() {
+                if (!window.FitnessPush || !this.session || this.previewAlerts) {
+                    this.pushHint = 'On iPhone, add BA Fitness to your Home Screen first. Alerts only arrive from that icon.';
+                    return;
+                }
+                this.pushBusy = true;
+                this.pushHint = '';
+                const result = await FitnessPush.enableOnThisPhone(_client, this.session.user.id);
+                this.pushBusy = false;
+                if (result.ok) {
+                    this.pushOn = true;
+                    this.showToast('Alerts On', 'This phone will get the alerts you left on.');
+                    return;
+                }
+                if (result.reason === 'ios-install') {
+                    this.pushHint = 'Add BA Fitness to your Home Screen first. On iPhone, alerts only work from that icon.';
+                    return;
+                }
+                if (result.reason === 'denied') {
+                    this.pushHint = 'Notifications are blocked for this site. Allow them in the phone settings, then try again.';
+                    return;
+                }
+                if (result.missing) {
+                    this.pushHint = 'Alerts need the database update before this phone can subscribe.';
+                    return;
+                }
+                this.pushHint = 'Could not turn alerts on from this phone.';
+            },
+            async disablePush() {
+                if (!window.FitnessPush) return;
+                this.pushBusy = true;
+                if (!this.previewAlerts && this.session) {
+                    await FitnessPush.disableOnThisPhone(_client, this.session.user.id);
+                }
+                this.pushOn = false;
+                this.pushBusy = false;
+                this.pushHint = '';
             },
             async checkArenaOverthrows() {
                 if (!this.prefs.pages.arena) return;

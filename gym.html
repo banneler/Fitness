@@ -27,6 +27,7 @@
     <script src="js/exercise-history.js"></script>
     <script src="js/social.js"></script>
     <script src="js/arena-prs.js"></script>
+    <script src="js/push.js"></script>
     
     <style>
         [v-cloak] { display: none !important; }
@@ -434,6 +435,8 @@
                     const { data: { session }, error } = await _client.auth.getSession();
                     if (error || !session) { window.location.href = 'index.html'; return; }
                     this.session = session;
+
+                    if (window.FitnessPush) FitnessPush.ensureWorker();
 
                     await FitnessUserPrefs.hydrate(_client, session.user.id);
                     if (!FitnessUserPrefs.guardPage('gym')) return;

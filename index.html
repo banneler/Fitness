@@ -186,8 +186,9 @@
             }
         },
         async mounted() {
-            // Leave the service worker off. Registering sw.js cached the shell and
+            // Leave the caching worker off. Registering sw.js cached the shell and
             // broke the iOS home-screen app (stale or blank launch).
+            // push-sw.js is registered later, only for alerts, and it does not cache.
             if (window.FitnessPwa) await FitnessPwa.disableStaleWorker();
 
             fetch('c-logo.svg')
