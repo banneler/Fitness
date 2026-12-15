@@ -47,6 +47,32 @@ const FitnessArenaPrs = {
         return prior;
     },
 
+    /**
+     * Working sets whose heaviest weight beats the prior max for that exercise.
+     * Recovery logs are skipped. A heavier weight is the record; more reps at
+     * the same weight is not. First time on an exercise counts.
+     */
+    sessionPrs(newLogs, historyLogs) {
+        const workingLogs = (newLogs || []).filter(l => !(l && (l.is_recovery === true || l.is_recovery === 'true')));
+        const history = historyLogs || [];
+        const found = [];
+        for (const log of workingLogs) {
+            const peak = this.maxWeightFromSets(log.sets_data);
+            if (!peak) continue;
+            const previous = this.priorMaxBefore(history, log, log.created_at);
+            if (peak.weight <= previous) continue;
+            found.push({
+                exercise_id: log.exercise_id || null,
+                exercise_name: log.exercise_name || 'Lift',
+                weight: peak.weight,
+                reps: peak.reps || null,
+                previous_weight: previous > 0 ? previous : null,
+                achieved_at: log.created_at || null
+            });
+        }
+        return found;
+    },
+
     async recordSessionPrs(client, userId, newLogs, historyLogs = null) {
         if (!newLogs?.length) return [];
         const workingLogs = newLogs.filter(l => !(l && (l.is_recovery === true || l.is_recovery === 'true')));
@@ -65,21 +91,15 @@ const FitnessArenaPrs = {
         const weekStart = this.weekStartDate();
         const inserted = [];
 
-        for (const log of workingLogs) {
-            const peak = this.maxWeightFromSets(log.sets_data);
-            if (!peak) continue;
-
-            const previous = this.priorMaxBefore(history, log, log.created_at);
-            if (peak.weight <= previous) continue;
-
+        for (const pr of this.sessionPrs(newLogs, history)) {
             const row = {
                 user_id: userId,
-                exercise_id: log.exercise_id || null,
-                exercise_name: log.exercise_name || 'Lift',
-                weight: peak.weight,
-                reps: peak.reps || null,
-                previous_weight: previous > 0 ? previous : null,
-                achieved_at: log.created_at || new Date().toISOString(),
+                exercise_id: pr.exercise_id,
+                exercise_name: pr.exercise_name,
+                weight: pr.weight,
+                reps: pr.reps,
+                previous_weight: pr.previous_weight,
+                achieved_at: pr.achieved_at || new Date().toISOString(),
                 week_start: weekStart
             };
 
@@ -90,6 +110,7 @@ const FitnessArenaPrs = {
                 .maybeSingle();
 
             if (!error && data) inserted.push(data);
+            else inserted.push({ ...row, _unstored: true });
         }
 
         return inserted;

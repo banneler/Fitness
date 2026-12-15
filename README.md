@@ -65,3 +65,64 @@ Upload a photo in **Today → Settings → Change Photo**. Stored in the public 
 
 ### Arena Cheers on Today
 The **Today** page shows recent likes and comments from the last 7 days when buddies interact with your leaderboard row (volume, consistency, or streak).
+
+## Web push alerts
+
+Today → Settings → **Alerts**. Each alert is on by default except **Tell friends about my PRs**.
+
+There is no friends list. A friend is another person on the Arena whose profile is not hidden. Hidden profiles do not send or receive the friend alerts.
+
+On iPhone, alerts work only after **Share → Add to Home Screen**, and only from that icon. The alerts panel says so. The push worker is `push-sw.js`. It does not cache pages. The old `sw.js` is left unregistered because caching the shell broke the home-screen icon.
+
+| Alert | When | Link |
+| --- | --- | --- |
+| Personal record | A finished session's heaviest set beats that exercise's prior max (same rule as the weekly PR board) | `prs.html` |
+| Tell friends about my PRs | Same moment, only if that toggle is on | `prs.html` |
+| Missed-workout nudge | Days since the last session are past the usual gap (median of past gaps, or 3 days). At most once every 7 days, and only from 9:00 AM through 7:00 PM in the user's timezone (`America/Chicago` if unset) | `gym.html` |
+| Friend logged a workout | A friend finishes a session. At most one per friend per day | `leaderboard.html` |
+| New Year's Wrapped | Dec 31, 2026 at or after 10:00 AM America/Chicago. Copy: `Your 2026 Gym Wrapped is ready` | `today.html` |
+
+The in-app Wrapped card still unlocks at local midnight on Dec 31 (see the Wrapped section). The push waits until 10:00 AM Central.
+
+### One-time database setup
+
+Run `supabase/migrations/20261215000000_push_notifications.sql` in the Supabase SQL editor. Do not re-run older scripts. This file only adds `push_subscriptions`, `push_prefs`, `push_log`, and `push_runtime`. It does not change existing tables.
+
+Then, in that same editor, store the sender secret (use the same value as `CRON_SECRET` below):
+
+```sql
+update public.push_runtime
+set sender_secret = '<CRON_SECRET>'
+where id = 1;
+```
+
+The Data API cannot read that row. Cron functions check it inside the database. Personal-record and friend-workout sends use the signed-in user. Nothing in this feature uses the Supabase service-role key.
+
+### Vercel environment
+
+Generate a new key pair for this app. Do not reuse Bass League's keys, and do not commit the private key.
+
+```bash
+npm install
+node scripts/vapid-keys.mjs
+```
+
+Set these on the Fitness project (names only; paste the values in Vercel):
+
+- `VAPID_PUBLIC_KEY`
+- `VAPID_PRIVATE_KEY`
+- `VAPID_SUBJECT` (`mailto:` address you control)
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `CRON_SECRET` (at least 16 characters; Vercel sends it as `Authorization: Bearer` on cron requests, and the same value goes in `push_runtime.sender_secret`)
+
+### Cron
+
+Both schedules are once a day, in UTC, aimed at America/Chicago:
+
+- `0 15 * * *` → `/api/cron-nudge` (15:00 UTC, 9:00 AM CST / 10:00 AM CDT). The function still skips anyone whose local hour is outside 9 AM–7 PM.
+- `0 16 * * *` → `/api/cron-wrapped` (16:00 UTC, 10:00 AM CST / 11:00 AM CDT). It sends only when Chicago is on Dec 31, 2026 at or after 10:00 AM.
+
+A timezone other than Chicago gets a nudge from this daily run only when 15:00 UTC falls inside that zone's 9 AM–7 PM window. Hourly cron would cover every zone; this schedule stays within the once-a-day limit.
+
+`npm test` runs the alert rules with a fake sender. It does not call Supabase.
